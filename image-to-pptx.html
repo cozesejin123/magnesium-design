@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=ai-legible&utm_source=comment&utm_medium=referral&utm_id=842ccaad-77ff-4b41-b496-01f871af0e78
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta name="hosting-provider" content="Netlify">
+<meta name="netlify-deploy" content="https://netlify.new/?utm_campaign=ai-legible&amp;utm_source=meta&amp;utm_medium=referral&amp;utm_id=842ccaad-77ff-4b41-b496-01f871af0e78">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magnesium Design — 图片/HTML转PPT</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .elem-tag-media { background: #6c5ce7; color: #fff; }
+    .media-card { border-left: 3px solid #6c5ce7; }
+    .media-card-body { font-size: 0.75rem; color: var(--text-secondary); }
+    .media-url { word-break: break-all; }
+    .elem-tag-line { background: #e8a838; color: #fff; }
+    .line-card { border-left: 3px solid #e8a838; }
+    .elem-card-pos { font-size: 0.7rem; color: #999; padding: 2px 8px 6px; font-family: monospace; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dom-to-pptx@1.1.10/dist/dom-to-pptx.bundle.js"></script>
+</head>
+<body>
+  <div class="wrapper">
+    <header class="header">
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-text">Magnesium</span>
+          <span class="logo-dot">.</span>
+        </div>
+        <nav class="nav">
+          <a href="/" class="nav-link">返回主页</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="container" style="max-width:1000px;">
+        <div class="section-header">
+          <h1>转换工具</h1>
+          <p>图片转PPT / HTML转PPT</p>
+        </div>
+
+        <div class="mode-tabs" style="margin-bottom:24px;">
+          <button class="mode-tab active" data-mode="image">图片转PPT</button>
+          <button class="mode-tab" data-mode="html">HTML转PPT</button>
+        </div>
+
+        <!-- IMAGE MODE -->
+        <div id="imageMode">
+          <div class="picture-upload" id="uploadArea" style="cursor:pointer;">
+            <span class="upload-icon"></span>
+            <div class="upload-text">点击或拖拽上传图片</div>
+            <div class="upload-hint">支持 JPG、PNG、GIF 格式，可多选</div>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
+
+          <div class="info-box">
+            <span class="info-icon"></span>提示：每张图片作为PPT一页，可左右滑动浏览卡片
+          </div>
+
+          <div class="card-strip-section" id="imageCardSection" style="display:none;">
+            <div class="card-strip-header">
+              <h3>图片卡片 (<span id="imageCount">0</span>)</h3>
+              <span class="strip-hint">← 滚轮滑动浏览 →</span>
+            </div>
+            <div class="card-strip" id="imageCardStrip"></div>
+            <div class="actions" style="margin-top:20px;display:flex;gap:12px;">
+              <button class="btn btn-secondary" id="clearBtn">清空</button>
+              <button class="btn btn-primary" id="generateImageBtn" disabled>生成 PPT</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- HTML MODE -->
+        <div id="htmlMode" style="display:none;">
+          <div class="input-panel">
+            <h3 style="margin-bottom:16px;">
+              <svg class="inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+              上传HTML文件
+            </h3>
+            <div class="picture-upload" id="htmlFileArea" style="cursor:pointer;">
+              <span class="upload-icon"></span>
+              <div class="upload-text">点击或拖拽上传HTML文件</div>
+              <div class="upload-hint">支持 .html 文件 — 上传后可编辑文字元素</div>
+            </div>
+            <input type="file" id="htmlFileInput" accept=".html,.htm" style="display:none;">
+          </div>
+
+          <div style="margin-top:16px;display:flex;gap:8px;align-items:center;">
+            <span style="font-size:0.8rem;color:var(--text-secondary);">或从URL加载：</span>
+            <input type="text" id="htmlUrlInput" placeholder="https://example.com/slides.html" style="flex:1;font-size:0.8rem;padding:4px 8px;border:1px solid var(--border);border-radius:6px;">
+            <button class="btn-tiny" id="loadUrlBtn" style="white-space:nowrap;">加载</button>
+          </div>
+
+          <div id="htmlEditorArea" style="display:none;">
+            <div class="card-strip-section" style="margin-top:24px;">
+              <div class="card-strip-header">
+                <h3>可编辑元素 (<span id="elementCount">0</span>)</h3>
+                <span class="strip-hint">← 滚轮滑动 → &nbsp;|&nbsp; 点击卡片编辑 → 预览实时更新</span>
+              </div>
+              <div class="card-strip" id="elementCardStrip"></div>
+            </div>
+
+            <div class="preview-box" id="htmlPreviewBox" style="margin-top:20px;">
+              <div class="preview-header">
+                <span><svg class="inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg> 实时预览</span>
+                <span id="sourceInfo">请上传文件</span>
+              </div>
+              <div class="preview-viewport">
+                <iframe id="htmlPreviewFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+              </div>
+            </div>
+
+            <div class="actions" style="margin-top:20px;display:flex;gap:12px;">
+              <button class="btn btn-primary" id="generateHtmlBtn" disabled>生成 PPT（图片）</button>
+              <button class="btn btn-primary" id="generateHtmlEditBtn" disabled>生成 PPT（可编辑）</button>
+            </div>
+          </div>
+
+          <div class="progress" id="progress">
+            <div id="progressText">正在生成PPT...</div>
+            <div class="progress-bar">
+              <div class="progress-bar-inner" id="progressBar"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script type="module" src="js/image-to-pptx.js?v=40"></script>
+</body>
+</html>
